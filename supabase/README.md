@@ -1,6 +1,40 @@
-# Supabase workspace
+# Doug Supabase and Auth Setup
 
-- `migrations/` contains ordered schema, index, RLS, and storage policy changes.
-- `seed/` contains safe local development/demo data only; never use real personal documents.
+Doug V1 uses Supabase Auth with email and password, plus a private Supabase Storage bucket. The browser receives only the Supabase project URL and publishable key. Never use a service-role key in app code or a `NEXT_PUBLIC_` variable.
 
-Before the first schema migration, agree the document/folder model, ownership rules, quota model, deletion lifecycle, and supported file types. Every user-scoped table and storage operation must have an authorization policy and cross-user access coverage.
+## 1. Configure the Supabase project
+
+1. Create or select a Supabase project.
+2. In **Authentication → URL Configuration**, set the Site URL to the deployed site URL. Add `http://localhost:3000/auth/callback`, `https://doug-v1.netlify.app/auth/callback`, and the matching `/auth/callback?next=/auth/reset-password` redirect URL as allowed redirects.
+3. Configure email confirmation and SMTP for the expected launch behavior. Supabase's default email sender is rate-limited and intended for evaluation.
+4. Apply `migrations/202612030001_initial_documents.sql` in the Supabase SQL editor, or from the Supabase CLI after linking the intended project.
+5. Copy the **Project URL** and the **publishable key** from Project Settings → API Keys.
+
+## 2. Local environment
+
+Copy `.env.example` to `.env.local` and fill in:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+```
+
+Restart `npm run dev` after changing environment variables. Never commit `.env.local`.
+
+## 3. Netlify environment
+
+In the Doug Netlify site's **Site configuration → Environment variables**, add the same Supabase URL and publishable key, with `NEXT_PUBLIC_SITE_URL=https://doug-v1.netlify.app`. Trigger a new deploy after adding them. Confirm the deployed auth callback works before changing site visibility.
+
+## 4. V1 access and document handling
+
+- `proxy.js` refreshes cookie-backed sessions; protected pages independently call `auth.getUser()` on the server.
+- `documents` uses owner-scoped row-level security for select, insert, update, and delete.
+- The `doug-documents` Storage bucket is private. Object policies scope every operation to the authenticated user's UUID first path segment.
+- Files are restricted to PDF, PNG, JPG, and WebP and a 20 MB maximum. Downloads use authenticated Storage operations, never public URLs.
+- Sensitivity labels (General, PII, SPII) organize documents. They do not claim legal or automated classification.
+- Client-side encryption is excluded from V1 and remains a possible optional premium V2 feature.
+
+## 5. Release walkthrough
+
+`workflow/WORKFLOW.md` tracks the end-to-end build loop. For this slice: code and migration → project config → local signup/confirmation/sign-in/reset → owner isolation and private file actions → production env → private deploy smoke review → explicit visibility change.

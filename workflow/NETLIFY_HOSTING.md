@@ -16,8 +16,9 @@ Official references:
 2. Import the repository in Netlify and choose Next.js when prompted.
 3. If the repository is the parent workspace, set the Netlify base directory to `outputs/doug`. If Doug is its own repository, use the repository root.
 4. Use `npm run build` as the build command. Netlify's Next.js adapter configures the runtime automatically.
-5. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` only after the Supabase project is ready. Do not add a service-role key to client-visible variables.
-6. Deploy a preview first. Confirm the overview and auth routes load, then verify environment-specific Supabase redirect URLs.
+5. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_SITE_URL` in the Netlify site environment. Never add a service-role key to client-visible variables.
+6. Doug's current site is `https://doug-v1.netlify.app/`, connected to the GitHub repository `Virgilkr007/Doug-V1`. The site is currently private; pushes to `main` trigger a deployment.
+7. Deploy a preview first. Confirm the landing and auth routes load, then verify signup confirmation, sign-in, password reset, and private document actions before changing site visibility.
 
 For local development, run `npm run dev` from this directory.
 
@@ -29,4 +30,4 @@ Netlify's current usage model charges credits for production deploys, compute, b
 
 Netlify hosts the Next.js app and its server functions. Supabase remains responsible for authentication, PostgreSQL data, and private document objects. Do not use Netlify's site assets as a personal-document store. Before accepting real documents, implement Supabase RLS, private Storage policies, retention/deletion handling, and backup/restore procedures.
 
-No Netlify site has been linked or deployed yet. Deployment requires a Netlify account and repository connection; this workspace currently has no Git remote.
+The initial site is linked. The Supabase project migration and production environment variables still need to be applied before authentication and storage are live.

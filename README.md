@@ -4,16 +4,16 @@ Doug is an open-source SaaS for keeping a person's essential records organized, 
 
 > **Working catchphrase:** Your details, kept safe by your dawg.
 
-This repository is the product blueprint and application scaffold. The workflow is intentionally visible across product, architecture, design, implementation, and delivery documents.
+The product blueprint and implementation workflow are intentionally visible across product, architecture, design, implementation, and delivery documents.
 
 ## Product decisions
 
 - **Product model:** SaaS (not FaaS), with an open-source codebase.
 - **Architecture:** Modular monolith with clean boundaries between UI, application rules, and infrastructure.
 - **Stack:** JavaScript, Next.js, Tailwind CSS, Framer Motion, and Supabase.
-- **Hosting:** Netlify Free is the initial deployment target. It allows commercial use within its current 300-credit monthly hard limit.
-- **V1 target:** A deliberately small first release, designed and load-checked for 100 users, with authentication, authorization, private document storage, and auditability.
-- **V1 encryption:** Server-side/storage-provider encryption and sound key handling. Client-side/zero-knowledge encryption is excluded from V1.
+- **Hosting:** Netlify Free is the current deployment target; verify current platform limits before relying on them for production capacity.
+- **V1 target:** A deliberately small first release designed for 100 users, with authentication, authorization, private document storage, and auditability.
+- **V1 encryption:** Supabase-managed encryption at rest and transport security. Client-side/zero-knowledge encryption is excluded from V1.
 - **V2 backlog:** Optional premium client-side encryption, browser extension, app integrations, and form-filling assistance.
 
 ## Workflow at a glance
@@ -21,30 +21,30 @@ This repository is the product blueprint and application scaffold. The workflow 
 1. Agree on product requirements and threat boundaries (`product/`).
 2. Review system boundaries, data model, and access controls (`architecture/`).
 3. Approve design tokens and interaction patterns (`design/`).
-4. Implement one vertical slice at a time using the module structure in `src/`.
-5. Add migration, unit, integration, and end-to-end coverage as each slice is built (`supabase/`, `tests/`).
+4. Implement vertical slices using the module structure in `src/`.
+5. Add migrations and verification coverage as each slice is built (`supabase/`, `tests/`).
 6. Review release readiness against the staged plan (`roadmap/`).
 
 See [`workflow/WORKFLOW.md`](workflow/WORKFLOW.md) for the working agreement and complete delivery loop.
-See [`workflow/NETLIFY_HOSTING.md`](workflow/NETLIFY_HOSTING.md) for deployment setup and free-plan limits.
+See [`workflow/NETLIFY_HOSTING.md`](workflow/NETLIFY_HOSTING.md) for deployment setup.
+See [`supabase/README.md`](supabase/README.md) for Supabase auth, local setup, and deployment configuration.
 
 ## Repository map
 
 ```text
-app/           Next.js routes and interactive first UI slice
+app/           Next.js routes and interactive UI
 product/       Product brief, scope, and requirements
-architecture/ System boundaries, data model, security decisions
+architecture/  System boundaries, data model, security decisions
 design/        Brand tokens, themes, and UX flow
 workflow/      How decisions and implementation move from idea to release
 roadmap/       V1 milestones and V2 backlog
-src/           Modular monolith application scaffold
-supabase/      Database migrations and seed data
-tests/         Unit, integration, and end-to-end test locations
+src/           Modular monolith application and infrastructure
+supabase/      Database migrations and setup guide
+tests/         Verification locations (add as requested per working agreement)
 extension/     Reserved for the V2 browser extension
 appflow/       App integration and capture workflow notes
 ```
 
 ## Current status
 
-The product blueprint, multi-folder scaffold, and first interactive UI slice are in place. Supabase integration and a deployable production data flow are not implemented yet.
-
+The public landing page and Supabase-backed email/password flow are implemented. The document library uses owner-scoped RLS and a private storage bucket. Applying the migration, connecting Supabase project credentials, configuring Netlify environment variables, and the production verification walkthrough remain before launch.
