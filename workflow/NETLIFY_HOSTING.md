@@ -30,4 +30,4 @@ Netlify's current usage model charges credits for production deploys, compute, b
 
 Netlify hosts the Next.js app and its server functions. Supabase remains responsible for authentication, PostgreSQL data, and private document objects. Do not use Netlify's site assets as a personal-document store. Before accepting real documents, implement Supabase RLS, private Storage policies, retention/deletion handling, and backup/restore procedures.
 
-The initial site is linked. The Supabase project migration and production environment variables still need to be applied before authentication and storage are live.
+The site is linked to Supabase, its migration and auth redirect settings are applied, and the environment variables are configured. The current production build is online privately. A real email confirmation flow still needs end-to-end verification, and site visibility remains private until the owner approves the public launch.

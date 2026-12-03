@@ -47,4 +47,4 @@ appflow/       App integration and capture workflow notes
 
 ## Current status
 
-The public landing page and Supabase-backed email/password flow are implemented. The document library uses owner-scoped RLS and a private storage bucket. Applying the migration, connecting Supabase project credentials, configuring Netlify environment variables, and the production verification walkthrough remain before launch.
+The Supabase project is connected, the documents migration is applied and verified, and the exact production/development auth callbacks are configured. Netlify has the public Supabase URL/key and site URL, and the latest auth-enabled build is live privately. The public landing page and signup route are verified; an end-to-end signup still needs a real mailbox, and public visibility remains a deliberate final step.
