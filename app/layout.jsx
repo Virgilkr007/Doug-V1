@@ -1,4 +1,5 @@
 import "./globals.css";
+import { ThemeProvider } from "../src/presentation/components/theme-provider";
 
 export const metadata = {
   title: "Doug — your personal records, together",
@@ -7,8 +8,8 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" data-palette="burgundy" data-mode="system" suppressHydrationWarning>
+      <body><ThemeProvider>{children}</ThemeProvider></body>
     </html>
   );
 }

@@ -6,9 +6,13 @@ Warm, dependable, private, and approachable. Use burgundy for trust and emphasis
 
 Working catchphrase: **Your details, kept safe by your dawg.**
 
+### Logo and wordmark
+
+The primary lockup is an original geometric Doberman head and an uppercase **DOUG.** wordmark. The pointed ears and face silhouette take direction from the supplied portrait; the angular, cut-in letterforms take direction from the supplied ZERO lettering. Use the vector mark in the rounded brand tile and keep the wordmark in the current ink color so it stays readable across palettes.
+
 ## Theme modes
 
-Each theme supports **light**, **dark**, and **system/default** mode. System/default follows the device preference; an explicit user choice overrides it. Persist the choice on the profile after sign-in and locally before sign-in.
+Each theme supports **light**, **dark**, and **default** mode. Default follows the device preference; an explicit user choice overrides it. V1 stores the palette and mode in browser local storage so the preference follows the browser across Doug routes. Profile-level synchronization is a later enhancement.
 
 ### Burgundy theme
 
@@ -16,7 +20,7 @@ Each theme supports **light**, **dark**, and **system/default** mode. System/def
 |---|---|---|
 | Background | `#FFF9FA` | `#1D1014` |
 | Surface | `#FFFFFF` | `#2A171E` |
-| Primary | `#7B1838` | `#F08BAA` |
+| Primary | `#191719` | `#F08BAA` |
 | Accent | `#B94467` | `#E7A0B4` |
 | Text | `#21171A` | `#FFF3F6` |
 | Border | `#E8D5DB` | `#57313D` |
