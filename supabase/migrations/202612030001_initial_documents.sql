@@ -15,18 +15,22 @@ create table if not exists public.documents (
   constraint documents_storage_path_owner check (split_part(storage_path, '/', 1) = owner_id::text)
 );
 
+-- Supports both owner-scoped RLS filters and the library's newest-first list.
+create index if not exists documents_owner_created_at_idx
+  on public.documents (owner_id, created_at desc);
+
 alter table public.documents enable row level security;
 revoke all on table public.documents from anon;
 grant select, insert, update, delete on table public.documents to authenticated;
 
 drop policy if exists "Owners can read their documents" on public.documents;
-create policy "Owners can read their documents" on public.documents for select to authenticated using (auth.uid() = owner_id);
+create policy "Owners can read their documents" on public.documents for select to authenticated using ((select auth.uid()) = owner_id);
 drop policy if exists "Owners can add their documents" on public.documents;
-create policy "Owners can add their documents" on public.documents for insert to authenticated with check (auth.uid() = owner_id);
+create policy "Owners can add their documents" on public.documents for insert to authenticated with check ((select auth.uid()) = owner_id);
 drop policy if exists "Owners can update their documents" on public.documents;
-create policy "Owners can update their documents" on public.documents for update to authenticated using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+create policy "Owners can update their documents" on public.documents for update to authenticated using ((select auth.uid()) = owner_id) with check ((select auth.uid()) = owner_id);
 drop policy if exists "Owners can delete their documents" on public.documents;
-create policy "Owners can delete their documents" on public.documents for delete to authenticated using (auth.uid() = owner_id);
+create policy "Owners can delete their documents" on public.documents for delete to authenticated using ((select auth.uid()) = owner_id);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('doug-documents', 'doug-documents', false, 20971520, array['application/pdf','image/png','image/jpeg','image/webp'])
