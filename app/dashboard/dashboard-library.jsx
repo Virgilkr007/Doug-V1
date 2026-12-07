@@ -3,12 +3,15 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowDownAZ,
   ArrowDownWideNarrow,
+  ArrowRight,
   ArrowUpNarrowWide,
   Check,
   FileText,
   FolderOpen,
+  LockKeyhole,
   LogOut,
   Plus,
   Search,
@@ -26,18 +29,23 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/png", "image/jpeg", "image/webp"]);
 const CATEGORIES = ["Identity", "Education", "Health", "Finance", "Housing", "Work", "Legal", "Awards", "Family", "Other"];
 const SENSITIVITY_GROUPS = [
-  { value: "Regular", description: "Everyday records" },
-  { value: "PII", description: "Personal identifying information" },
-  { value: "SPII", description: "Sensitive personal information" },
+  { value: "General", description: "Everyday records", Icon: FileText },
+  { value: "PII", description: "Personal identifying information", Icon: ShieldCheck },
+  { value: "SPII", description: "Highly sensitive personal information", Icon: LockKeyhole },
 ];
-const SENSITIVITY_FILTERS = ["All", "Regular", "PII", "SPII"];
+const SENSITIVITY_FILTERS = [
+  { value: "All", label: "All documents" },
+  { value: "General", label: "General" },
+  { value: "PII", label: "PII" },
+  { value: "SPII", label: "SPII" },
+];
 const SORT_OPTIONS = [
   { value: "newest", label: "Newest first", Icon: ArrowDownWideNarrow },
   { value: "oldest", label: "Oldest first", Icon: ArrowUpNarrowWide },
   { value: "name", label: "Name A–Z", Icon: ArrowDownAZ },
 ];
 
-const normalizeSensitivity = (value) => value === "General" ? "Regular" : value;
+const normalizeSensitivity = (value) => value === "Regular" ? "General" : value;
 const formatBytes = (bytes) => bytes < 1024 * 1024
   ? `${Math.max(1, Math.round(bytes / 1024))} KB`
   : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -52,6 +60,7 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
   const [sensitivityFilter, setSensitivityFilter] = useState("All");
   const [sortBy, setSortBy] = useState("newest");
   const [selectedFile, setSelectedFile] = useState(null);
+  const [uploadStep, setUploadStep] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(initialError);
@@ -71,6 +80,7 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
     setSelectedFile(file);
     setCategory("");
     setSensitivity("");
+    setUploadStep(1);
     setMessage("");
   }
 
@@ -79,6 +89,7 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
     setSelectedFile(null);
     setCategory("");
     setSensitivity("");
+    setUploadStep(0);
     if (fileRef.current) fileRef.current.value = "";
   }
 
@@ -165,10 +176,10 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
     }
   }
 
-  /** Normalize the legacy V1 label so existing General records appear under Regular. */
+  /** Normalize records created during the short-lived Regular label migration. */
   const counts = useMemo(() => ({
     All: documents.length,
-    Regular: documents.filter((doc) => normalizeSensitivity(doc.sensitivity) === "Regular").length,
+    General: documents.filter((doc) => normalizeSensitivity(doc.sensitivity) === "General").length,
     PII: documents.filter((doc) => normalizeSensitivity(doc.sensitivity) === "PII").length,
     SPII: documents.filter((doc) => normalizeSensitivity(doc.sensitivity) === "SPII").length,
   }), [documents]);
@@ -258,52 +269,89 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
           </div>}
         </div>
 
-        {selectedFile && <div className="mt-5 grid gap-5 md:grid-cols-2">
-          <label className="block">
-            <span className="mb-2 block text-xs font-semibold">Step 1 · Document type</span>
-            <select
-              aria-label="Document type"
-              required
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-              className="surface h-11 w-full rounded-xl px-3 text-sm"
-            >
-              <option value="" disabled>Select a document type</option>
-              {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-            <span className="muted mt-1.5 block text-[10px]">Choose the area this record belongs to.</span>
-          </label>
+        {selectedFile && <div className="upload-wizard mt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="muted mb-1 text-[10px] font-bold uppercase tracking-[.14em]">Upload setup</p>
+              <p className="m-0 text-sm font-semibold">{selectedFile.name}</p>
+            </div>
+            <div className="muted flex items-center gap-2 text-[10px]" aria-label={`Step ${uploadStep} of 2`}>
+              <span className={`wizard-step ${uploadStep === 1 ? "wizard-step-current" : "wizard-step-complete"}`}>1 · Type</span>
+              <span aria-hidden="true">→</span>
+              <span className={`wizard-step ${uploadStep === 2 ? "wizard-step-current" : ""}`}>2 · Sensitivity</span>
+            </div>
+          </div>
 
-          {category ? <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-2 text-xs font-semibold">Step 2 · Sensitivity group</legend>
-              <div className="grid grid-cols-3 gap-2">
-                {SENSITIVITY_GROUPS.map((group) => <button
-                  key={group.value}
-                  type="button"
-                  aria-pressed={sensitivity === group.value}
-                  onClick={() => setSensitivity(group.value)}
-                  className={`sensitivity-choice focus-ring rounded-xl border p-3 text-left ${sensitivity === group.value ? "sensitivity-choice-selected" : ""}`}
-                >
-                  <span className="flex items-center justify-between gap-1 text-xs font-bold">
-                    {group.value}
-                    {sensitivity === group.value && <Check size={13}/>}
-                  </span>
-                  <span className="muted mt-1 block text-[9px] leading-4">{group.description}</span>
-                </button>)}
+          {uploadStep === 1 && <div className="mt-5">
+            <h3 className="m-0 text-base font-semibold">Select document type</h3>
+            <p className="muted mb-0 mt-1 text-xs">Choose the area this record belongs to.</p>
+            <div role="group" aria-label="Select document type" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {CATEGORIES.map((item) => <button
+                key={item}
+                type="button"
+                aria-pressed={category === item}
+                onClick={() => { setCategory(item); setSensitivity(""); }}
+                className={`document-type-card focus-ring rounded-2xl border p-4 text-left ${category === item ? "document-type-card-selected" : ""}`}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">{item}</span>
+                  {category === item && <Check size={15} aria-hidden="true"/>}
+                </span>
+                <span className="muted mt-2 block text-[10px]">Document category</span>
+              </button>)}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
+              <p className="muted m-0 text-[10px]">{category ? `Selected: ${category}` : "Choose one type to continue."}</p>
+              <button
+                type="button"
+                disabled={!category}
+                onClick={() => setUploadStep(2)}
+                className="brand-fill focus-ring flex h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Next <ArrowRight size={15}/>
+              </button>
+            </div>
+          </div>}
+
+          {uploadStep === 2 && <div className="mt-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="m-0 text-base font-semibold">Select sensitivity group</h3>
+                <p className="muted mb-0 mt-1 text-xs">For {category}. Choose how you want this record grouped.</p>
               </div>
-            </fieldset> : <div className="muted flex min-h-16 items-center text-xs">Select a document type first to choose its sensitivity group.</div>}
-        </div>}
-
-        {selectedFile && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
-          <p className="muted m-0 max-w-xl text-[10px]">You choose this label. Doug does not scan documents to classify their contents.</p>
-          <button
-            type="button"
-            disabled={busy || !category || !sensitivity}
-            onClick={uploadFile}
-            className="brand-fill focus-ring flex h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus size={15}/>{busy ? "Uploading…" : "Upload and save"}
-          </button>
+              <button type="button" onClick={() => setUploadStep(1)} className="surface flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-semibold">
+                <ArrowLeft size={14}/> Back
+              </button>
+            </div>
+            <div role="group" aria-label="Select sensitivity group" className="mt-4 grid gap-3 sm:grid-cols-3">
+              {SENSITIVITY_GROUPS.map(({ value, description, Icon }) => <button
+                key={value}
+                type="button"
+                aria-pressed={sensitivity === value}
+                onClick={() => setSensitivity(value)}
+                className={`sensitivity-choice focus-ring rounded-2xl border p-4 text-left ${sensitivity === value ? "sensitivity-choice-selected" : ""}`}
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="soft-fill brand-text grid h-10 w-10 place-items-center rounded-xl"><Icon size={19}/></span>
+                  {sensitivity === value && <Check size={15} aria-hidden="true"/>}
+                </span>
+                <span className="mt-4 block text-sm font-semibold">{value}</span>
+                <span className="muted mt-1 block text-[10px] leading-4">{description}</span>
+                {value === "SPII" && <span className="mt-3 inline-flex items-center gap-1.5 text-[10px] font-semibold brand-text"><LockKeyhole size={12}/> Encrypted at rest</span>}
+              </button>)}
+            </div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-4">
+              <p className="muted m-0 max-w-xl text-[10px]">{sensitivity ? `Selected: ${sensitivity}` : "Choose a group to continue."} Doug does not scan documents to classify their contents.</p>
+              <button
+                type="button"
+                disabled={busy || !sensitivity}
+                onClick={uploadFile}
+                className="brand-fill focus-ring flex h-11 items-center gap-2 rounded-xl px-4 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Plus size={15}/>{busy ? "Uploading…" : "Upload and save"}
+              </button>
+            </div>
+          </div>}
         </div>}
       </section>
 
@@ -329,13 +377,13 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
 
         <div role="group" aria-label="Filter documents by sensitivity" className="mt-5 flex flex-wrap gap-2">
           {SENSITIVITY_FILTERS.map((filter) => <button
-            key={filter}
+            key={filter.value}
             type="button"
-            aria-pressed={sensitivityFilter === filter}
-            onClick={() => setSensitivityFilter(filter)}
-            className={`sensitivity-filter rounded-xl px-3 py-2 text-xs font-semibold ${sensitivityFilter === filter ? "sensitivity-filter-selected" : ""}`}
+            aria-pressed={sensitivityFilter === filter.value}
+            onClick={() => setSensitivityFilter(filter.value)}
+            className={`sensitivity-filter rounded-xl px-3 py-2 text-xs font-semibold ${sensitivityFilter === filter.value ? "sensitivity-filter-selected" : ""}`}
           >
-            {filter === "All" ? "All documents" : filter}<span className="ml-2 opacity-70">{counts[filter]}</span>
+            {filter.label}<span className="ml-2 opacity-70">{counts[filter.value]}</span>
           </button>)}
         </div>
 
@@ -351,7 +399,7 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className={`sensitivity-badge sensitivity-badge-${group.toLowerCase()} rounded-lg px-2.5 py-1.5 text-[10px] font-semibold`}>{group}</span>
+                <span className={`sensitivity-badge sensitivity-badge-${group === "General" ? "regular" : group.toLowerCase()} rounded-lg px-2.5 py-1.5 text-[10px] font-semibold`}>{group}</span>
                 <button aria-label={`Download ${doc.name}`} onClick={() => downloadDocument(doc)} className="surface grid h-9 w-9 place-items-center rounded-lg"><Download size={15}/></button>
                 <button disabled={busy} aria-label={`Delete ${doc.name}`} onClick={() => deleteDocument(doc)} className="surface grid h-9 w-9 place-items-center rounded-lg text-red-700 disabled:opacity-50"><Trash2 size={15}/></button>
               </div>

@@ -48,6 +48,13 @@ button { cursor: pointer; }
 .theme-option-selected { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
 .dropzone { border-color: var(--line); background: color-mix(in srgb, var(--surface-soft) 42%, var(--surface)); }
 .dropzone-active { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
+.upload-wizard { border-top: 1px solid var(--line); padding-top: 1.25rem; }
+.wizard-step { border-radius: 999px; background: var(--surface-soft); padding: .4rem .65rem; }
+.wizard-step-current { background: var(--brand); color: var(--brand-contrast); }
+.wizard-step-complete { background: var(--brand-soft); color: var(--brand); }
+.document-type-card { min-height: 5.5rem; border-color: var(--line); background: var(--surface); color: var(--ink); transition: border-color .16s ease, background-color .16s ease, transform .16s ease; }
+.document-type-card:hover { transform: translateY(-1px); }
+.document-type-card-selected { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
 .sensitivity-choice { border-color: var(--line); background: var(--surface); color: var(--ink); transition: border-color .16s ease, background-color .16s ease; }
 .sensitivity-choice-selected { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
 .sensitivity-filter { background: var(--surface-soft); color: var(--muted); transition: background-color .16s ease, color .16s ease; }

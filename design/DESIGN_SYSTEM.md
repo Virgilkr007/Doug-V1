@@ -55,7 +55,7 @@ These are starting tokens; verify contrast for each actual text/control pairing 
 2. Sign up or sign in, with password recovery and clear validation.
 3. First-use tour/demo explains library, upload, classification, and privacy controls.
 4. Library dashboard shows search, sensitivity-group filters with counts, and document sorting by date or name.
-5. Upload flow stages a dropped or selected file, asks for its document type, then its Regular/PII/SPII group, and uploads only after explicit confirmation.
+5. Upload flow stages a dropped or selected file, presents document types as selectable cards, advances to General/PII/SPII sensitivity cards, and uploads only after explicit confirmation.
 6. Document detail offers preview/download, metadata/classification edits, and a clear delete action.
 7. Activity view shows meaningful actions within Doug with date and document context.
 8. Settings provide theme mode, account controls, and privacy/data options.
