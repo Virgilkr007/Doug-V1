@@ -46,6 +46,17 @@ button { cursor: pointer; }
 .theme-option { border-color: var(--line); background: var(--surface); color: var(--ink); transition: border-color .16s ease, transform .16s ease; }
 .theme-option:hover { transform: translateY(-1px); }
 .theme-option-selected { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.dropzone { border-color: var(--line); background: color-mix(in srgb, var(--surface-soft) 42%, var(--surface)); }
+.dropzone-active { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
+.sensitivity-choice { border-color: var(--line); background: var(--surface); color: var(--ink); transition: border-color .16s ease, background-color .16s ease; }
+.sensitivity-choice-selected { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
+.sensitivity-filter { background: var(--surface-soft); color: var(--muted); transition: background-color .16s ease, color .16s ease; }
+.sensitivity-filter-selected { background: var(--brand); color: var(--brand-contrast); }
+.sensitivity-badge-regular { background: var(--brand-soft); color: var(--brand); }
+.sensitivity-badge-pii { background: #fbf0db; color: #805917; }
+.sensitivity-badge-spii { background: #f8e5eb; color: #913752; }
+[data-mode="dark"] .sensitivity-badge-pii { background: #493a22; color: #f4d38f; }
+[data-mode="dark"] .sensitivity-badge-spii { background: #492431; color: #f5b5c7; }
 .focus-ring:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
 ::selection { background: var(--pink); color: #271820; }
 .icon-tile { display:grid; height:34px; width:34px; place-items:center; border-radius:12px; }
@@ -57,4 +68,6 @@ button { cursor: pointer; }
 }
 @media (prefers-color-scheme: dark) {
   [data-mode="system"] .hue-rose,[data-mode="system"] .hue-amber,[data-mode="system"] .hue-green,[data-mode="system"] .hue-blue { filter:brightness(.78) saturate(.9); }
+  [data-mode="system"] .sensitivity-badge-pii { background: #493a22; color: #f4d38f; }
+  [data-mode="system"] .sensitivity-badge-spii { background: #492431; color: #f5b5c7; }
 }

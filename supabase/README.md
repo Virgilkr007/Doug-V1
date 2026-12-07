@@ -7,7 +7,9 @@ Doug V1 uses Supabase Auth with email and password, plus a private Supabase Stor
 1. Create or select a Supabase project.
 2. In **Authentication → URL Configuration**, set the Site URL to the deployed site URL. Add `http://localhost:3000/auth/callback`, `https://doug-v1.netlify.app/auth/callback`, and the matching `/auth/callback?next=/auth/reset-password` redirect URL as allowed redirects.
 3. Configure email confirmation and SMTP for the expected launch behavior. Supabase's default email sender is rate-limited and intended for evaluation.
-4. Apply `migrations/202612030001_initial_documents.sql` in the Supabase SQL editor, or from the Supabase CLI after linking the intended project.
+4. Apply the migrations in order in the Supabase SQL editor, or from the Supabase CLI after linking the intended project:
+   - `202612030001_initial_documents.sql` creates the private document index and Storage bucket.
+   - `202612070001_document_sensitivity_groups.sql` renames existing `General` labels to `Regular` and constrains the sensitivity values to `Regular`, `PII`, and `SPII`.
 5. Copy the **Project URL** and the **publishable key** from Project Settings → API Keys.
 
 ## 2. Local environment
@@ -32,7 +34,7 @@ In the Doug Netlify site's **Site configuration → Environment variables**, add
 - `documents` uses owner-scoped row-level security for select, insert, update, and delete.
 - The `doug-documents` Storage bucket is private. Object policies scope every operation to the authenticated user's UUID first path segment.
 - Files are restricted to PDF, PNG, JPG, and WebP and a 20 MB maximum. Downloads use authenticated Storage operations, never public URLs.
-- Sensitivity labels (General, PII, SPII) organize documents. They do not claim legal or automated classification.
+- Sensitivity groups (Regular, PII, SPII) organize and filter documents. Users select each label before saving; Doug does not automatically classify document contents, and labels do not claim legal classification.
 - Client-side encryption is excluded from V1 and remains a possible optional premium V2 feature.
 
 ## 5. Release walkthrough
