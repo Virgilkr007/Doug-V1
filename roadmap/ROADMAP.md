@@ -26,9 +26,12 @@
 - Validate upload failures, retry behavior, and storage cleanup.
 - Publish setup/deployment docs and release notes.
 
-## V2 candidates (not V1 commitments)
+## V2 work in progress
 
-- Premium optional client-side encryption, subject to key recovery and device-loss design.
+- Optional client-side SPII encryption: AES-GCM key hierarchy, passphrase setup/unlock, offline recovery code, and encrypted uploads/downloads. Implementation is in progress; apply the additive Supabase migration and complete the security verification/release gate in `architecture/SPII_ENCRYPTION.md` before production use.
+
+## Later V2 candidates
+
 - Browser extension for explicit capture.
 - Appflow/external application integrations.
 - User-reviewed form-filling assistance.
