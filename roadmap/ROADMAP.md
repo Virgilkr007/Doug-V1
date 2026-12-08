@@ -40,4 +40,3 @@
 ## Release gate
 
 V1 is ready only when core document flows work end to end, ownership rules have automated coverage, data lifecycle behavior is documented, and operational recovery has been rehearsed.
-

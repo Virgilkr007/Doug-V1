@@ -18,4 +18,3 @@ The SPII browser encryption boundary lives in `modules/documents/security/client
 Each module should eventually contain its own `domain/`, `application/`, `infrastructure/`, and `ui/` folders where needed. Add these when the first vertical slice is implemented; avoid empty abstraction layers that have no use yet.
 
 Use JavaScript modules with focused functions and JSDoc comments for public contracts and non-obvious decisions. Keep comments useful and current rather than narrating every line.
-

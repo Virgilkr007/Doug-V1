@@ -15,4 +15,3 @@ export default async function DashboardPage() {
   return <DashboardLibrary email={user.email || ""} userId={user.id} initialDocuments={documents || []} initialError={error ? "Document index is not ready. Apply the Supabase database setup from the project guide." : ""} signOutAction={signOutAction}/>;
 }
 
-

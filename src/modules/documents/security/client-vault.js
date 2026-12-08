@@ -313,4 +313,3 @@ export function downloadRecoveryCode(code) {
 }
 
 export const CLIENT_VAULT_VERSION = VAULT_VERSION;
-

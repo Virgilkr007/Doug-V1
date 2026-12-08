@@ -33,4 +33,3 @@ Use Next.js, Tailwind CSS, and Framer Motion for the web interface, with JavaScr
 - File size, quota, and supported format limits.
 - Folder semantics and retention behavior.
 - Meaning of “Appflow” and whether it names a specific integration platform.
-

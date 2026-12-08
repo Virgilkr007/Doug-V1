@@ -44,4 +44,3 @@ In the Doug Netlify site's **Site configuration → Environment variables**, add
 ## 5. Release walkthrough
 
 `workflow/WORKFLOW.md` tracks the end-to-end build loop. For this slice: code and migration → project config → local signup/confirmation/sign-in/reset → owner isolation and private file actions → production env → private deploy smoke review → explicit visibility change.
-

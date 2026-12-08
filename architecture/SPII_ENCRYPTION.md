@@ -52,4 +52,3 @@ The passphrase and recovery code never go to Supabase. Doug stores the wrapped v
 ## Limits
 
 This protects stored file contents against access to Supabase Storage/database data without the user's passphrase or recovery code. It does not protect against a compromised browser/device, malicious JavaScript delivered by the application origin, screenshots/copies made after decryption, account takeover combined with a user-unlocked vault, or exposed plaintext metadata. Doug's live app must not advertise zero-knowledge or end-to-end encryption without a separate threat-model and security review.
-
