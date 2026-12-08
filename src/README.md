@@ -13,8 +13,6 @@ shared/lib/                  Framework-neutral helpers
 infrastructure/supabase/     Supabase clients and adapters
 ```
 
-The SPII browser encryption boundary lives in `modules/documents/security/client-vault.js`. It must remain client-only and use the Web Crypto API; do not move passphrases, recovery codes, plaintext, or unwrapped keys into a server action or Supabase adapter.
-
 Each module should eventually contain its own `domain/`, `application/`, `infrastructure/`, and `ui/` folders where needed. Add these when the first vertical slice is implemented; avoid empty abstraction layers that have no use yet.
 
 Use JavaScript modules with focused functions and JSDoc comments for public contracts and non-obvious decisions. Keep comments useful and current rather than narrating every line.

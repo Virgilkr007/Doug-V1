@@ -11,7 +11,7 @@ export default async function DashboardPage() {
   try { supabase = await createSupabaseServerClient(); } catch { redirect("/auth?mode=signin&setup=required"); }
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) redirect("/auth?mode=signin");
-  const { data: documents, error } = await supabase.from("documents").select("id,name,category,sensitivity,mime_type,size_bytes,created_at,storage_path,encryption_version,content_iv,key_wrap_salt,key_wrap_iv,wrapped_document_key").order("created_at", { ascending: false });
+  const { data: documents, error } = await supabase.from("documents").select("id,name,category,sensitivity,mime_type,size_bytes,created_at,storage_path").order("created_at", { ascending: false });
   return <DashboardLibrary email={user.email || ""} userId={user.id} initialDocuments={documents || []} initialError={error ? "Document index is not ready. Apply the Supabase database setup from the project guide." : ""} signOutAction={signOutAction}/>;
 }
 

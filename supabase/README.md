@@ -11,7 +11,6 @@ Doug V1 uses Supabase Auth with email and password, plus a private Supabase Stor
    - `202612030001_initial_documents.sql` creates the private document index and Storage bucket.
    - `202612070001_document_sensitivity_groups.sql` renames existing `General` labels to `Regular` and constrains the sensitivity values to `Regular`, `PII`, and `SPII`.
    - `202612070002_restore_general_sensitivity_group.sql` uses `General` as the user-facing and stored label, preserving records created while the group was named `Regular`.
-   - `202612080001_client_side_spii_encryption.sql` adds the wrapped vault-key metadata, encrypted document envelopes, and the private vault row. Apply this migration before deploying the SPII encryption UI.
 5. Copy the **Project URL** and the **publishable key** from Project Settings → API Keys.
 
 ## 2. Local environment
@@ -37,8 +36,6 @@ In the Doug Netlify site's **Site configuration → Environment variables**, add
 - The `doug-documents` Storage bucket is private. Object policies scope every operation to the authenticated user's UUID first path segment.
 - Files are restricted to PDF, PNG, JPG, and WebP and a 20 MB maximum. Downloads use authenticated Storage operations, never public URLs.
 - Sensitivity groups (General, PII, SPII) organize and filter documents. Users select each label before saving; Doug does not automatically classify document contents, and labels do not claim legal classification.
-- New SPII file contents are client-encrypted by the browser before upload after the V2 encryption migration is applied. Existing SPII objects remain legacy provider-encrypted records until the user explicitly migrates them.
-- The application stores no SPII vault passphrase or recovery code. The recovery code is generated client-side, shown once, and required for passphrase reset.
 - Client-side encryption is excluded from V1 and remains a possible optional premium V2 feature.
 
 ## 5. Release walkthrough
