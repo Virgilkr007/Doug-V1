@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   ArrowDownAZ,
@@ -11,6 +12,7 @@ import {
   Check,
   FileText,
   FolderOpen,
+  Image as ImageIcon,
   LockKeyhole,
   LogOut,
   Plus,
@@ -54,6 +56,7 @@ const formatDate = (value) => new Intl.DateTimeFormat(undefined, { dateStyle: "m
 /** Owns browser-side private storage actions; all reads and writes remain subject to Supabase RLS. */
 export default function DashboardLibrary({ email, userId, initialDocuments, initialError, signOutAction }) {
   const [documents, setDocuments] = useState(initialDocuments);
+  const [previewUrls, setPreviewUrls] = useState({});
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [sensitivity, setSensitivity] = useState("");
@@ -65,6 +68,42 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(initialError);
   const fileRef = useRef(null);
+
+  /** Build image and PDF previews only for records that are not classified as SPII. */
+  useEffect(() => {
+    let cancelled = false;
+    const objectUrls = [];
+
+    async function loadPreviews() {
+      const previewableDocuments = documents.filter((doc) => normalizeSensitivity(doc.sensitivity) !== "SPII");
+      if (!previewableDocuments.length) {
+        setPreviewUrls({});
+        return;
+      }
+
+      const supabase = createSupabaseBrowserClient();
+      const entries = await Promise.all(previewableDocuments.map(async (doc) => {
+        try {
+          const { data, error } = await supabase.storage.from("doug-documents").download(doc.storage_path);
+          if (error || !data) return [doc.id, null];
+          const url = URL.createObjectURL(data);
+          objectUrls.push(url);
+          return [doc.id, url];
+        } catch {
+          return [doc.id, null];
+        }
+      }));
+
+      if (!cancelled) setPreviewUrls(Object.fromEntries(entries));
+      else objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    }
+
+    loadPreviews();
+    return () => {
+      cancelled = true;
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [documents]);
 
   /** Validate dropped or selected content before keeping it in the upload staging area. */
   function stageFile(file) {
@@ -387,24 +426,43 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
           </button>)}
         </div>
 
-        <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--line)]">
-          {visibleDocuments.length ? visibleDocuments.map((doc) => {
+        <div className="mt-4">
+          {visibleDocuments.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleDocuments.map((doc) => {
             const group = normalizeSensitivity(doc.sensitivity);
-            return <article key={doc.id} className="surface flex flex-wrap items-center justify-between gap-4 border-x-0 border-t-0 p-4 last:border-b-0 sm:px-5">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="doc-icon soft-fill brand-text"><FileText size={18}/></span>
-                <div className="min-w-0">
-                  <p className="m-0 truncate text-sm font-semibold">{doc.name}</p>
-                  <p className="muted m-0 mt-1 text-[10px]">{doc.category} · {formatBytes(doc.size_bytes)} · {formatDate(doc.created_at)}</p>
+            const isSpii = group === "SPII";
+            const previewUrl = isSpii ? null : previewUrls[doc.id];
+            const isImage = doc.mime_type?.startsWith("image/");
+            const isPdf = doc.mime_type === "application/pdf";
+            return <article key={doc.id} className="surface overflow-hidden rounded-2xl border border-[var(--line)]">
+              <div className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-black/[.035] dark:bg-white/[.035]">
+                {isSpii ? <div className="flex flex-col items-center gap-3 px-6 text-center">
+                  <span className="soft-fill brand-text grid h-14 w-14 place-items-center rounded-2xl"><LockKeyhole size={24}/></span>
+                  <p className="m-0 text-xs font-semibold">SPII preview withheld</p>
+                  <p className="muted m-0 max-w-48 text-[10px]">Sensitive documents are not rendered in the library.</p>
+                </div> : previewUrl && isImage ? <Image src={previewUrl} alt={`Preview of ${doc.name}`} width={800} height={600} unoptimized className="h-full w-full object-contain"/> : previewUrl && isPdf ? <iframe src={`${previewUrl}#page=1&toolbar=0&navpanes=0`} title={`Preview of ${doc.name}`} className="h-full w-full border-0"/> : <div className="flex flex-col items-center gap-2 text-center">
+                  <span className="soft-fill brand-text grid h-14 w-14 place-items-center rounded-2xl">{isImage ? <ImageIcon size={25}/> : <FileText size={25}/>}</span>
+                  <span className="muted text-[10px]">{previewUrl ? "Preview unavailable" : "Preparing preview…"}</span>
+                </div>}
+              </div>
+              <div className="p-4">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="m-0 truncate text-sm font-semibold" title={doc.name}>{doc.name}</p>
+                    <p className="muted m-0 mt-1 text-[10px]">{doc.category} · {formatBytes(doc.size_bytes)}</p>
+                  </div>
+                  <span className={`sensitivity-badge sensitivity-badge-${group === "General" ? "regular" : group.toLowerCase()} shrink-0 rounded-lg px-2 py-1.5 text-[10px] font-semibold`}>{group}</span>
+                </div>
+                <div className="muted mt-4 flex items-center justify-between border-t border-[var(--line)] pt-3 text-[10px]">
+                  <span>Uploaded {formatDate(doc.created_at)}</span>
+                  <div className="flex items-center gap-2">
+                    <button aria-label={`Download ${doc.name}`} onClick={() => downloadDocument(doc)} className="surface grid h-8 w-8 place-items-center rounded-lg"><Download size={14}/></button>
+                    <button disabled={busy} aria-label={`Delete ${doc.name}`} onClick={() => deleteDocument(doc)} className="surface grid h-8 w-8 place-items-center rounded-lg text-red-700 disabled:opacity-50"><Trash2 size={14}/></button>
+                  </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className={`sensitivity-badge sensitivity-badge-${group === "General" ? "regular" : group.toLowerCase()} rounded-lg px-2.5 py-1.5 text-[10px] font-semibold`}>{group}</span>
-                <button aria-label={`Download ${doc.name}`} onClick={() => downloadDocument(doc)} className="surface grid h-9 w-9 place-items-center rounded-lg"><Download size={15}/></button>
-                <button disabled={busy} aria-label={`Delete ${doc.name}`} onClick={() => deleteDocument(doc)} className="surface grid h-9 w-9 place-items-center rounded-lg text-red-700 disabled:opacity-50"><Trash2 size={15}/></button>
-              </div>
             </article>;
-          }) : <div className="surface grid min-h-64 place-items-center p-8 text-center">
+          })}</div> : <div className="surface grid min-h-64 place-items-center rounded-2xl border border-[var(--line)] p-8 text-center">
             <div>
               <span className="soft-fill brand-text mx-auto grid h-12 w-12 place-items-center rounded-2xl"><FolderOpen size={22}/></span>
               <h3 className="mt-4 text-base font-semibold">{documents.length ? "No matching documents" : "Your library is ready"}</h3>
