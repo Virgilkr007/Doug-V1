@@ -12,9 +12,11 @@ import {
   Check,
   FileText,
   FolderOpen,
+  ExternalLink,
   Image as ImageIcon,
   LockKeyhole,
   LogOut,
+  Pencil,
   Plus,
   Search,
   ShieldCheck,
@@ -63,11 +65,16 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
   const [sensitivityFilter, setSensitivityFilter] = useState("All");
   const [sortBy, setSortBy] = useState("newest");
   const [selectedFile, setSelectedFile] = useState(null);
+  const [editingDocument, setEditingDocument] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [replacementFile, setReplacementFile] = useState(null);
+  const [editFeedback, setEditFeedback] = useState("");
   const [uploadStep, setUploadStep] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(initialError);
   const fileRef = useRef(null);
+  const editFileRef = useRef(null);
 
   /** Build image and PDF previews only for records that are not classified as SPII. */
   useEffect(() => {
@@ -177,11 +184,23 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
     }
   }
 
-  /** Download through the authenticated private bucket rather than creating a public URL. */
-  async function downloadDocument(document) {
-    setMessage("");
+  /** Download through the authenticated private bucket; only General can use the external edit path. */
+  async function downloadDocument(document, forEditing = false) {
+    if (forEditing && normalizeSensitivity(document.sensitivity) !== "General") {
+      setEditFeedback("External editing is available for General documents only.");
+      return;
+    }
+    if (forEditing) setEditFeedback("");
+    else setMessage("");
     try {
       const supabase = createSupabaseBrowserClient();
+      if (forEditing) {
+        const { data: record, error: recordError } = await supabase.from("documents").select("sensitivity").eq("id", document.id).maybeSingle();
+        if (recordError || normalizeSensitivity(record?.sensitivity) !== "General") {
+          setEditFeedback("External editing is available for General documents only.");
+          return;
+        }
+      }
       const { data, error } = await supabase.storage.from("doug-documents").download(document.storage_path);
       if (error) throw error;
       const link = window.document.createElement("a");
@@ -189,9 +208,102 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
       link.href = objectUrl;
       link.download = document.name;
       link.click();
-      URL.revokeObjectURL(objectUrl);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      if (forEditing) setEditFeedback("Working copy downloaded. Edit it in your preferred app, then choose the edited file here to save it back to Doug.");
     } catch {
-      setMessage("Download failed. Your private file may not be available right now.");
+      if (forEditing) setEditFeedback("Could not download a working copy. Your private file may not be available right now.");
+      else setMessage("Download failed. Your private file may not be available right now.");
+    }
+  }
+
+  /** Open the metadata editor without loading the document contents. */
+  function startDocumentEdit(document) {
+    setEditingDocument(document);
+    setEditName(document.name);
+    setReplacementFile(null);
+    setEditFeedback("");
+    setMessage("");
+    if (editFileRef.current) editFileRef.current.value = "";
+  }
+
+  /** Close the edit dialog and discard any unsaved replacement selection. */
+  function closeDocumentEdit() {
+    setEditingDocument(null);
+    setEditName("");
+    setReplacementFile(null);
+    setEditFeedback("");
+    if (editFileRef.current) editFileRef.current.value = "";
+  }
+
+  /** Save a new name and, for General only, optionally replace the private file with its edited copy. */
+  async function saveDocumentEdit() {
+    if (!editingDocument || busy) return;
+    const name = editName.trim();
+    if (!name || name.length > 255) {
+      setEditFeedback("Enter a document name between 1 and 255 characters.");
+      return;
+    }
+    if (replacementFile) {
+      if (normalizeSensitivity(editingDocument.sensitivity) !== "General") {
+        setEditFeedback("Only General documents can be replaced through the external editing workflow.");
+        return;
+      }
+      if (!ALLOWED_TYPES.has(replacementFile.type) || replacementFile.size === 0 || replacementFile.size > MAX_FILE_BYTES) {
+        setEditFeedback("Choose a PDF, PNG, JPG, or WebP file no larger than 20 MB.");
+        return;
+      }
+    }
+
+    setBusy(true);
+    setEditFeedback("");
+    let newStoragePath = "";
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const changes = { name };
+      if (replacementFile) {
+        const { data: record, error: recordError } = await supabase.from("documents").select("sensitivity").eq("id", editingDocument.id).maybeSingle();
+        if (recordError || normalizeSensitivity(record?.sensitivity) !== "General") {
+          setEditFeedback("Only General documents can be replaced through the external editing workflow.");
+          return;
+        }
+        const extension = replacementFile.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").toLowerCase().slice(0, 10) || "bin";
+        newStoragePath = `${userId}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage
+          .from("doug-documents")
+          .upload(newStoragePath, replacementFile, { contentType: replacementFile.type, upsert: false });
+        if (uploadError) throw uploadError;
+        changes.storage_path = newStoragePath;
+        changes.mime_type = replacementFile.type;
+        changes.size_bytes = replacementFile.size;
+      }
+
+      const { data, error } = await supabase
+        .from("documents")
+        .update(changes)
+        .eq("id", editingDocument.id)
+        .select("id,name,category,sensitivity,mime_type,size_bytes,created_at,storage_path")
+        .single();
+      if (error) {
+        if (newStoragePath) await supabase.storage.from("doug-documents").remove([newStoragePath]);
+        throw error;
+      }
+
+      let oldFileRemoved = true;
+      if (newStoragePath) {
+        try {
+          const { error: removeError } = await supabase.storage.from("doug-documents").remove([editingDocument.storage_path]);
+          oldFileRemoved = !removeError;
+        } catch {
+          oldFileRemoved = false;
+        }
+      }
+      setDocuments((rows) => rows.map((row) => row.id === data.id ? data : row));
+      closeDocumentEdit();
+      setMessage(oldFileRemoved ? "Document changes saved." : "Document changes saved, but the previous private copy could not be removed.");
+    } catch {
+      setEditFeedback("Changes could not be saved. Your existing document is still available; review the details and retry.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -456,6 +568,7 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
                 <div className="muted mt-4 flex items-center justify-between border-t border-[var(--line)] pt-3 text-[10px]">
                   <span>Uploaded {formatDate(doc.created_at)}</span>
                   <div className="flex items-center gap-2">
+                    <button disabled={busy} aria-label={`Edit ${doc.name}`} onClick={() => startDocumentEdit(doc)} className="surface grid h-8 w-8 place-items-center rounded-lg disabled:opacity-50"><Pencil size={14}/></button>
                     <button aria-label={`Download ${doc.name}`} onClick={() => downloadDocument(doc)} className="surface grid h-8 w-8 place-items-center rounded-lg"><Download size={14}/></button>
                     <button disabled={busy} aria-label={`Delete ${doc.name}`} onClick={() => deleteDocument(doc)} className="surface grid h-8 w-8 place-items-center rounded-lg text-red-700 disabled:opacity-50"><Trash2 size={14}/></button>
                   </div>
@@ -474,5 +587,42 @@ export default function DashboardLibrary({ email, userId, initialDocuments, init
         <p className="muted mt-4 text-[10px]">Sensitivity labels are selected by you for organization and filtering; they do not represent automated or legal classification.</p>
       </section>
     </section>
+    {editingDocument && <div className="fixed inset-0 z-30 grid place-items-center bg-black/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) closeDocumentEdit(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="edit-document-heading" onKeyDown={(event) => { if (event.key === "Escape" && !busy) closeDocumentEdit(); }} className="surface w-full max-w-lg rounded-2xl border border-[var(--line)] p-5 shadow-2xl sm:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="muted mb-1 text-[10px] font-bold uppercase tracking-[.14em]">{normalizeSensitivity(editingDocument.sensitivity)} document</p>
+            <h2 id="edit-document-heading" className="m-0 text-lg font-semibold">Edit document</h2>
+          </div>
+          <button type="button" disabled={busy} onClick={closeDocumentEdit} aria-label="Close edit dialog" className="surface grid h-9 w-9 place-items-center rounded-lg disabled:opacity-50"><X size={16}/></button>
+        </div>
+
+        <label className="mt-5 block text-xs font-semibold" htmlFor="edit-document-name">Document name</label>
+        <input id="edit-document-name" autoFocus maxLength={255} value={editName} onChange={(event) => setEditName(event.target.value)} className="surface focus-ring mt-2 h-11 w-full rounded-xl px-3 text-sm outline-none"/>
+
+        {normalizeSensitivity(editingDocument.sensitivity) === "General" ? <div className="mt-5 rounded-xl border border-[var(--line)] p-4">
+          <h3 className="m-0 text-sm font-semibold">Edit outside Doug</h3>
+          <p className="muted mb-3 mt-1 text-xs leading-relaxed">Download a working copy to edit in your preferred desktop app or browser based editor. When finished, select the edited PDF or image below to replace the saved copy.</p>
+          <button type="button" onClick={() => downloadDocument(editingDocument, true)} className="surface inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold"><ExternalLink size={14}/> Download working copy</button>
+          <label className="mt-4 block text-xs font-semibold" htmlFor="edited-document-file">Edited file to save back</label>
+          <input
+            ref={editFileRef}
+            id="edited-document-file"
+            type="file"
+            accept="application/pdf,image/png,image/jpeg,image/webp"
+            onChange={(event) => setReplacementFile(event.target.files?.[0] ?? null)}
+            className="surface mt-2 block w-full rounded-xl p-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-2"
+          />
+          <p className="muted mb-0 mt-2 text-[10px]">{replacementFile ? `Selected: ${replacementFile.name} · ${formatBytes(replacementFile.size)}` : "No replacement selected. Saving will only rename the document."}</p>
+        </div> : <p className="muted mb-0 mt-4 rounded-xl soft-fill p-3 text-xs leading-relaxed">You can rename this record here. Opening and replacing files through the external editing workflow is available for General documents only.</p>}
+
+        {editFeedback && <p role="status" className="mt-4 rounded-xl soft-fill p-3 text-xs brand-text">{editFeedback}</p>}
+
+        <div className="mt-5 flex justify-end gap-2 border-t border-[var(--line)] pt-4">
+          <button type="button" disabled={busy} onClick={closeDocumentEdit} className="surface h-10 rounded-xl px-4 text-xs font-semibold disabled:opacity-50">Cancel</button>
+          <button type="button" disabled={busy} onClick={saveDocumentEdit} className="brand-fill h-10 rounded-xl px-4 text-xs font-semibold disabled:opacity-50">{busy ? "Saving…" : "Save changes"}</button>
+        </div>
+      </section>
+    </div>}
   </main>;
 }
